@@ -22,10 +22,13 @@ alignments and are not part of this repository; the sections below name their sc
 workflow can be followed, and every cell that uses them says what it does when the CSV is
 absent.
 
-Figure 3: **A** heterozygous allele-frequency histogram; **B** gene copy number by effector
-family; **C** curated effector panel, mean log2(TPM + 1), rows clustered (PITG_15278 and
-AVR-cap1b are not shown; AVR-smira2, PITG_07558, is labeled AVR8); **D** WGS read depth over
-AVR1, AVR3b, AVR4 (PITG_07387) and AVR3a (shared y axis 0-40).
+Figure 3: **A** heterozygous allele-frequency histogram; **B** curated effector panel,
+mean log2(TPM + 1), rows clustered (PITG_15278 and AVR-cap1b are not shown; AVR-smira2,
+PITG_07558, is labeled AVR8); **C** WGS read depth over AVR1, AVR2
+(PITG_08943 and PITG_22870, one panel, told apart by line style), AVR3a and AVR3b
+(shared y axis, 0 to 1.1x the deepest position, 78x here); **D** gene copy number by
+effector family.
+(The panels were relettered at the revision; see the Panel D entry below.)
 
 Figure 4: **A** potato leaf infection assay (Spunta / Innovator photos and % leaf area
 affected); **B** map of the Argentine isolates and their phenotype on Innovator
@@ -66,15 +69,68 @@ the manuscript, for orientation only: the notebook writes each panel on its own.
   allele-frequency histogram with reference lines at 1/3 and 2/3
   (triploid signature). Plotted in vertical/portrait format (allele
   frequency on the Y axis, number of sites on the X axis).
-- **Panel B** — gene copy number by effector family (RxLR, Crinkler,
-  apoplastic — plus ubiquitin and a genome-wide total, once available; see
-  below), restricted to genes with reliable whole-genome-sequencing mapping
-  (`mean_mapq > 30`). This is the figure's original copy-number panel,
+- **Panel D** (panel B until the revision — see the note at the end of this
+  entry; the old panel C, the effector heatmap, is now panel B, and the old
+  panel D, the read-depth profiles, is now panel C) — gene copy number by effector family (RxLR, Crinkler, apoplastic,
+  ubiquitin, plus a genome-wide total).
+
+  **What the notebook currently does**, in the section "Gene copy number per
+  effector family (Figure 3, panel D)": it reads
+  `inputs/gene_ploidy_v2_filtered.csv` and writes
+  `outputs/fig_sup4/gene_ploidy_barplot.png`. That input is
+  `inputs/gene_ploidy_v2.csv` cross-checked against the per-base coverage of the
+  same whole-genome alignment, by
+  `filter_cnv_calls.py`, in this folder. The
+  allele-balance method of Knaus et al. (2020) infers copy number from the ratio
+  of reference to alternate reads at heterozygous sites, so a gene without
+  adequately covered sites gives it no input and the value it emits is not a
+  measurement. Two classes are separated out:
+
+  - **0** — no aligned read covers a single base of the CDS (`breadth_1x == 0`):
+    **79 genes**, 72 of which had carried a call. AVR1 (PITG_16663) lands here,
+    as do the AVRblb2 paralogs PITG_20301, PITG_20303 and PITG_09632 that the
+    Figure 5A analysis independently calls absent.
+  - **NA** — the CDS is covered but reaches 10x at no base: **153 genes**, 122 of
+    which had carried a call. No estimate, but no evidence of absence either.
+
+  `0` is defined by the observation, not the inference: zero aligned reads in a
+  37–50x alignment is what absence looks like, but a copy diverged beyond the
+  aligner's reach would appear the same and leaves no read whose mapping quality
+  could separate the two.
+
+  The file in `inputs/` is a copy of the filter's output, written in the same
+  format as the unfiltered one, so setting `FILEPATH_C` back to
+  `inputs/gene_ploidy_v2.csv` reproduces the unfiltered panel. Resulting
+  three-copy share: RxLR 70.0%, Crinkler 33.6%, apoplastic 71.6%, ubiquitin
+  76.5%, total 76.2%; 0 is 2.2% of RxLR and 0.4% genome-wide, NA 4.6% overall.
+
+  **Panel order.** The panels were relettered at the revision so that each is
+  cited in order: A histogram, B effector heatmap, C read depth, D copy number.
+  This panel is built from the same alignment the read-depth panel shows, so that
+  evidence now comes first; the Results were reordered to match, with the
+  copy-number block moved out of the ploidy paragraph to just after the gene-loss
+  paragraph. One reference is still out of order: the Crinkler sentence in the
+  expression section cites panel D before panels B and C, because its
+  copy-number clause was deliberately left beside the expression result it
+  belongs with.
+
+  **Class name.** The lowest class is labelled **no reads** in the figure and the
+  manuscript; it is stored as `0` in `gene_ploidy_v2_filtered.csv` so the file
+  stays a drop-in replacement for the unfiltered one.
+
+  **The rest of this entry describes a mean-MAPQ-filtered variant of the panel
+  that is no longer in the notebook** (no `FCNV_*` cell remains). It is kept as
+  a record of that approach, not as a description of the code; the
+  mapping-quality reading of the same data now lives only in the "Effector
+  mapping QC" Supplementary Figure sections further down.
+
+  That variant was restricted to genes with reliable whole-genome-sequencing
+  mapping (`mean_mapq > 30`). It was the figure's original copy-number panel,
   brought back once a mean-MAPQ-filtered version made it defensible in the
-  main text; the *unfiltered* version (all genes, any mapping quality) now
-  lives instead in the "CNV + volcano + Venn" Supplementary Figure below,
-  shown right next to this filtered one for direct comparison. Merges
-  `gene_ploidy_v2.csv` with the WGS mapping-QC per-gene table and plots the
+  main text; the *unfiltered* version (all genes, any mapping quality) lived
+  instead in the "CNV + volcano + Venn" Supplementary Figure below, shown right
+  next to the filtered one for direct comparison. It merged
+  `gene_ploidy_v2.csv` with the WGS mapping-QC per-gene table and plotted the
   same style of copy-number stacked bar as the unfiltered version, with
   each bar's *n* showing genes retained over genes tested.
 
@@ -293,19 +349,16 @@ the manuscript, for orientation only: the notebook writes each panel on its own.
   longer a pie chart, to avoid churning every reference across this
   section and its wrap-up embedding). Self-contained. Saved as
   `outputs/fig3/gene_category_composition_total_expressed_upregulated.png`.
-- **Supplementary Figure — CNV + volcano + Venn** — consolidates the
-  *unfiltered* gene copy-number-by-family view (all genes, any mapping
-  quality — Figure 3's Panel B is the same breakdown restricted to
-  well-mapped genes only, for direct comparison) together with the
-  volcano/Venn overlap analysis, because the CNV skew and the expression
-  pattern shown here need the same mapping-quality caveat (next
-  Supplementary Figure), and it felt better to keep both readings of the
-  copy-number data (raw and filtered) easy to compare rather than only
-  ever showing one.
-  - **Panel A** — gene copy-number distribution per effector family (RxLR,
-    Crinkler, apoplastic, ubiquitin, plus an aggregate total), as a stacked
-    bar chart of copy-number proportions (2/3/4/>=5/NA), unfiltered by
-    mapping quality. Reads `gene_ploidy_v2.csv`.
+- **Supplementary Figure — volcano + expression modes** — the
+  volcano/Venn overlap analysis, which needs the same mapping-quality caveat
+  as the copy-number breakdown (next Supplementary Figure).
+
+  **Stale layout warning.** This entry used to describe a consolidated
+  "CNV + volcano + Venn" figure whose Panel A was a second, unfiltered copy of
+  the copy-number breakdown. The manuscript's Supplementary Figure S3 has no
+  copy-number panel: its panels are (A) volcano plots, (B) expression modes,
+  (C) gene counts per mode and (D) read-mapping quality. There is exactly one
+  copy-number panel in the paper, Figure 3D.
   - **Panels B-D** — volcano plots (one per timepoint, 24/48/72 hpi), grey
     background for all non-effector genes, effector families overlaid in
     the same color code as panel A (RXLR = red, Crinkler = blue, apoplastic
@@ -364,7 +417,7 @@ the manuscript, for orientation only: the notebook writes each panel on its own.
     result (Figure 3, Panel C) should be read with this caveat.
   - **Panels E-F** — the same two metrics (mean MAPQ, fraction MAPQ = 0)
     for the whole-genome sequencing (WGS) reads that the copy-number calls
-    (Panel A of the Supplementary Figure above; `gene_ploidy_v2.csv`,
+    (Figure 3, Panel D; `gene_ploidy_v2.csv`,
     Knaus et al. 2020 method) are built from. Requires
     `inputs/effector_mapping_qc_wgs_per_gene.csv` (same script, run with
     `--only pinsl.bam` — `run_effector_qc_wgs.sh`). **Result (real cluster
