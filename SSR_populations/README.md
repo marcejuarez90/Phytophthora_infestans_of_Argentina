@@ -78,6 +78,12 @@ is: the script does no further filtering. Columns:
   `PinfSSR6`, `Pi63`, `PiG11`, `Pi02`, `PinfSSR11`, `PinfSSR2`, `Pi4B`.
   Genotype calls are triploid, alleles separated by `/`
   (`df2genind(..., sep = "/", ploidy = 3)`).
+- `amplicon_Seq` — `TRUE` for the 20 Argentine isolates that were also
+  sequenced at the 96 effector-enriched amplicon loci (Supplementary Figure
+  S2, panel A), `FALSE` for the other 2,162. The two datasets name the same
+  isolates differently: `Ar20079` in `Amplicon_pop/` is `AR20079` here, and
+  `PiNSL` there is `PiNSL-19` here. No script reads this column -- the genind
+  is built from the twelve loci by name -- so it is here for the reader.
 
 Bruvo's distance needs the repeat length of each locus (`replen`, Section 1):
 ten of the twelve are dinucleotide, while `Pi63` and `Pi70` are trinucleotide
