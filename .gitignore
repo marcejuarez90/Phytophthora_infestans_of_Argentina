@@ -18,23 +18,23 @@ submission_material/
 Figures/
 Sup_material/
 *.docx
-nov26_con_Ecuador/
-nov26_sin_Ecuador/
+nov26_*/
 /*.pdf
 *.zip
 Rplots.pdf
 
 # Page layouts: how the panels are composed into each published figure. They are
 # a decision of the manuscript, not of the analysis, so they stay local and out
-# of the public repository -- but they stay on disk, next to the code that builds
-# the panels. The canonical copies live in nov26_sin_Ecuador/final_version/.
+# of this repository -- but they stay on disk, next to the code that builds the
+# panels.
 make_fig*.R
 make_fig*.py
 *_layout.py
 *_layout.R
 
-# Working copies of the isolate table stay local: full_dataset_SSR.csv is the one
-# every analysis here reads
+# full_dataset_SSR.csv is the isolate table every analysis here reads, and the
+# one Supplementary Table S1 is a copy of; anything else under inputs/ is a
+# local working file
 SSR_populations/inputs/*
 !SSR_populations/inputs/full_dataset_SSR.csv
 
