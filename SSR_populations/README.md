@@ -50,24 +50,30 @@ install.packages(c("poppr", "adegenet", "ade4", "ape", "phangorn", "ggplot2",
 
 ## Input data
 
-`inputs/full_dataset_SSR.csv` — one row per isolate (2,187 isolates), read as
+`inputs/full_dataset_SSR.csv` — one row per isolate (2,182 isolates), read as
 is: the script does no further filtering. Columns:
 
 - `Sample` — isolate ID (duplicates are disambiguated with `make.unique()`
   at load time).
-- `Genotype` — MLG/lineage label (e.g. `EU_2_A1`, `EC_1`, `EU_13_A2`, `PE_3`,
-  `US_1`, `US_7_A2`, `EU_8_A1`, `BR_1`, `PE_7.1`, ...).
+- `Genotype` — MLG/lineage label as reported by its source (e.g. `EU_2_A1`,
+  `EC_1`, `EU_13_A2`, `PE_3`, `US_1`, `US_7_A2`, `EU_8_A1`, `BR_1`, `AR_1`,
+  `PE_7.1`, ...); 28 distinct labels.
+- `Genotype_analysis` — the same label after the synonymies the analysis uses
+  (`PE_7.1` → `EU_2_A1`, `EC_1` → `EC1`, `US_7` / `US_7_A2` → `US7`), so that
+  the table tallies with the counts in the text. The scripts derive this
+  grouping themselves from `Genotype`; the column is here for the reader.
 - `Country` — sampling country (Euroblight reference-panel isolates carry
   placeholder codes that the script pools as `EU_controls`).
 - `Origin`, `Year`, `Latitude`, `Longitude` — origin label, sampling year
-  (integer; used for temporal grouping; 394 of the 2,187 isolates have no
+  (integer; used for temporal grouping; 393 of the 2,182 isolates have no
   year, and they are kept in every figure) and
-  coordinates.
+  coordinates. Coordinates are
+  given for 1,451 isolates and empty for the rest; only the Argentine map
+  panels use them.
 - `source` — where the isolate comes from (`this work`, `Kreuze 2017`,
-  `Patarroyo 2020`, `Izarra 2025`, `Izarra 2026`, `EU_controls`). The script
+  `Patarroyo 2024`, `Izarra 2025`, `Izarra 2026`, `EU_controls`). The script
   collapses it into two provenance classes: **This work** and **Context
-  samples** (everything else); see `provenance_category()`, which also accepts
-  the legacy label `Flor_Lucca_check` of earlier tables.
+  samples** (everything else); see `provenance_category()`.
 - 12 SSR loci, named exactly `D13`, `PinfSSR8`, `PinfSSR4`, `Pi04`, `Pi70`,
   `PinfSSR6`, `Pi63`, `PiG11`, `Pi02`, `PinfSSR11`, `PinfSSR2`, `Pi4B`.
   Genotype calls are triploid, alleles separated by `/`
@@ -83,7 +89,7 @@ that remain.
 Genotype labels are folded into one set of categories (`Pop_geno_map`,
 `map_genotype_category()`): `EU_2_A1` (incl. `PE_7.1`), `EC1` (incl. `EC_1`),
 `EU_13_A2`, `US7` (incl. `US_7`, `US_7_A2`), `US_1`, `PE_3`,
-`BR_1 / EU_8_A1`, and `Other` for everything else. Every figure that colors
+`BR_1 / AR_1 / EU_8_A1`, and `Other` for everything else. Every figure that colors
 by genotype uses this categorization and the palette `map_geno_colors`;
 countries use `country_colors`; provenance uses `provenance_colors`
 (blue / red).
@@ -179,7 +185,7 @@ The panels the manuscript's Figure 1 is made of, each written on its own:
   lineages already separate along PCo1/PCo2. Both plots share axis limits,
   panel size (4.4 in wide) and canvas size (5.4 × 5 in), so they line up
   exactly and point for point.
-- **C** — `Fig1_UPGMA_table.png`: UPGMA tree (Bruvo distance) of all 2,187
+- **C** — `Fig1_UPGMA_table.png`: UPGMA tree (Bruvo distance) of all 2,182
   isolates of `s1`, no tip labels and no legends, using the full height of
   the page. Each leaf carries three color columns — **Country**,
   **Genotype** and **Source** (blue = This work, red = Context samples).

@@ -8,10 +8,14 @@ library(poppr); library(adegenet); library(ade4); library(ape)
 library(ggplot2); library(dplyr); library(tidyr); library(plotly); library(knitr)
 library(maps); library(scatterpie); library(ggforce); library(scales)
 
+# Output folders, created once so a fresh clone can run this script end to end.
+for (.outdir in c("outputs", "outputs/s1", "outputs/s2"))
+  dir.create(.outdir, recursive = TRUE, showWarnings = FALSE)
+
 # ── Multi-format figure saving ─────────────────────────────────────────────────
-# Every figure in this script is saved as .png (needed by make_figura1.R, which
-# reads PNGs directly to compose Figure 1), .svg and .pdf (publication/vector
-# formats). basepath has NO extension — each call appends the three it needs.
+# Every figure in this script is saved as .png, .svg and .pdf, so that each
+# panel is available both as a raster and as a vector. basepath has NO
+# extension — each call appends the three it needs.
 save_ggplot_multi <- function(plot, basepath, width, height, dpi = 600, bg = "white") {
   ggsave(paste0(basepath, ".png"), plot = plot, width = width, height = height,
          dpi = dpi, bg = bg)
@@ -50,7 +54,7 @@ geno_colors <- c(
 geno_linetypes <- c(
   "EU_2_A1"        = "solid",
   "EC1"            = "dashed",
-  "BR_1 / EU_8_A1" = "dotted"
+  "BR_1 / AR_1 / EU_8_A1" = "dotted"
 )
 
 # Colors for the same merged 3-group scheme, used in the genotype-colored
@@ -59,7 +63,7 @@ geno_linetypes <- c(
 geno_colors_pcoa <- c(
   "EU_2_A1"        = "red",
   "EC1"            = "orange",
-  "BR_1 / EU_8_A1" = "#FFD700"
+  "BR_1 / AR_1 / EU_8_A1" = "#FFD700"
 )
 
 # ── Unified genotype categorization + palette ─────────────────────────────────
@@ -75,9 +79,9 @@ geno_colors_pcoa <- c(
 # before coloring (otherwise e.g. "EC_1", the actual majority-label spelling
 # in the CSV, silently falls outside "EC1" 's color and renders grey): EC1/
 # EC_1, US7/US_7/US_7_A2, EU_2_A1/PE_7.1 (PE_7.1 shares MLGs with EU_2_A1 —
-# see Results). BR_1 and EU_8_A1 (the two older reference lineages used for
-# context in Section 7) are merged into a single "BR_1 / EU_8_A1" category,
-# as they were in geno_colors_pcoa above. Everything else (CO_4, EU_36_A2,
+# see Results). BR_1, AR_1 and EU_8_A1 (the older reference lineages used for
+# context in Section 7) are merged into a single "BR_1 / AR_1 / EU_8_A1"
+# category, as they were in geno_colors_pcoa above. Everything else (CO_4, EU_36_A2,
 # CeA, PE_7, US_8, and other low-n labels) falls into "Other" (all category
 # names/labels here are the literal strings that show up in plot legends —
 # kept in English throughout, no Spanish category values anywhere).
@@ -89,19 +93,17 @@ map_genotype_category <- function(genotype_vec) {
     genotype_vec %in% c("US7", "US_7", "US_7_A2")  ~ "US7",
     genotype_vec == "US_1"                         ~ "US_1",
     genotype_vec == "PE_3"                         ~ "PE_3",
-    genotype_vec %in% c("BR_1", "EU_8_A1")         ~ "BR_1 / EU_8_A1",
+    genotype_vec %in% c("BR_1", "AR_1", "EU_8_A1") ~ "BR_1 / AR_1 / EU_8_A1",
     TRUE                                            ~ "Other"
   )
 }
 
-# Provenance of an isolate: "This work" (Source = "this work", or the legacy
-# label "Flor_Lucca_check" used in some tables for the same isolates) vs.
-# "Context samples" (every other source: public datasets, Euroblight reference
-# panel, other published studies). Case-insensitive. Used by the provenance map
+# Provenance of an isolate: "This work" (source = "this work") vs. "Context
+# samples" (every other source: public datasets, Euroblight reference panel,
+# other published studies). Case-insensitive. Used by the provenance map
 # (Section 6) and by the Source column of the Figure 1 tree (Section 7).
 provenance_category <- function(src) {
-  ifelse(tolower(trimws(src)) %in% c("this work", "flor_lucca_check"),
-         "This work", "Context samples")
+  ifelse(tolower(trimws(src)) == "this work", "This work", "Context samples")
 }
 
 # Source column of the Figure 1 tree (blue / red).
@@ -117,7 +119,7 @@ map_geno_colors <- c(
   "US7"            = "#33a02c",
   "US_1"           = "darkviolet",
   "PE_3"           = "hotpink",
-  "BR_1 / EU_8_A1" = "#FFD700",
+  "BR_1 / AR_1 / EU_8_A1" = "#FFD700",
   "Other"          = "grey80"
 )
 
@@ -128,7 +130,7 @@ map_geno_linetypes <- c(
   "US7"            = "dotdash",
   "US_1"           = "longdash",
   "PE_3"           = "twodash",
-  "BR_1 / EU_8_A1" = "solid"
+  "BR_1 / AR_1 / EU_8_A1" = "solid"
 )
 
 country_colors <- c(
@@ -185,13 +187,9 @@ map_coords <- tribble(
 # ══════════════════════════════════════════════════════════════════════════════
 #  SECTION 2 — DATA LOADING AND PREPARATION
 # ══════════════════════════════════════════════════════════════════════════════
-# Reads the already-filtered isolate set (see 00_prepare_filtered_dataset.R):
-# genotype labels normalized, Mexican isolates dropped, EC1 capped to its
-# 100 most recent isolates, restricted to the lineages analyzed in the
-# paper (EU_2_A1, EU_8_A1, BR_1, PE_7.1, EC1), and Euroblight reference-panel
-# country codes already pooled into "EU_controls". None of that filtering
-# happens here anymore — this script starts directly from the analysis-ready
-# table.
+# Reads the isolate table as is: this script does no filtering of its own.
+# inputs/full_dataset_SSR.csv is the analysis-ready table, and Supplementary
+# Table S1 is a copy of it.
 df1 <- read.csv("inputs/full_dataset_SSR.csv", stringsAsFactors = FALSE)
 df1$Year <- as.integer(df1$Year)
 
@@ -214,8 +212,7 @@ prep_subset <- function(df_in) {
   # every plot that colors by genotype uses the same categories/palette.
   df_in$Pop_geno_map <- map_genotype_category(df_in$Genotype)
 
-  # Pop_country = true country identity. Already has European/UK reference
-  # isolates pooled as "EU_controls" upstream (00_prepare_filtered_dataset.R).
+  # Pop_country = true country identity, taken straight from the table.
   df_in$Pop_country <- df_in$Country
 
   df_in$Period <- cut(as.numeric(df_in$Year),
@@ -1169,14 +1166,10 @@ make_eu2a1_map <- function(df_in, title = NULL,
 }
 
 # ── Map: sample provenance per country (post-2005) ────────────────────────────
-# Two categories: "This work" (isolates sourced from this study — the Source
-# column carries "This work"/"this work", and the legacy label
-# "Flor_Lucca_check" used in some earlier tables for the same isolates) vs.
+# Two categories: "This work" (isolates sourced from this study) vs.
 # "Context samples" (every other isolate: public databases, Euroblight
-# reference panel, other published studies). Matching is on the Source column
-# if present, falling back to lowercase "source" (used in some older tables),
-# and is case-insensitive so future label variants of the same two sources
-# don't need a script edit. Same drawing logic as make_eu2a1_map() via
+# reference panel, other published studies). Matching is on the "source"
+# column and is case-insensitive. Same drawing logic as make_eu2a1_map() via
 # draw_category_map(), including the country/year-range label (kept here,
 # unlike the genotype map).
 make_provenance_map <- function(df_in, title = NULL,
@@ -1445,8 +1438,8 @@ bruvo_s1   <- bruvo.dist(gc_base_s1, replen = RL(gc_base_s1))
 df_fig1b <- s1$df
 
 # Both Fig1b panels share axis limits, panel size and canvas size so they line
-# up exactly when placed side by side (make_figura1.R scales each PNG to its
-# box). Limits come from the same PCoA the function computes, plus padding.
+# up exactly when placed side by side. Limits come from the same PCoA the
+# function computes, plus padding.
 pc_s1 <- cmdscale(as.matrix(bruvo_s1), k = 2)
 fig1b_axis_limits <- list(x = range(pc_s1[, 1]) + c(-0.03, 0.03),
                           y = range(pc_s1[, 2]) + c(-0.03, 0.03))
@@ -1502,7 +1495,7 @@ fig1b_genotype <- pcoa_publication_plot(
 # ggplot2 (segments + rectangles + in-plot legends) rather than with
 # ggtree::gheatmap(): the installed ggtree 3.8.2 is not compatible with
 # ggplot2 4.x. Saved at 4 x 10 in = one third of the 12 x 10 in Figure 1 page,
-# so make_figura1.R places it at its native size.
+# so it can be placed at its native size.
 upgma_color_table_plot <- function(tree, meta, col_palettes,
                                     col_w = 0.08, col_gap = 0.015,
                                     legend_text_size = 3.2, fig_width_in = 4,
@@ -1787,13 +1780,11 @@ plot_poppr_msn(gc_s2_country, msn_s2,
 #  country instead would mix genotypes together, which is exactly what this
 #  analysis is meant to avoid).
 #
-#  Country-label unification: the raw Country column (as read from
-#  full_dataset_SSR.csv) is NOT yet pooled the way 00_prepare_filtered_dataset.R
-#  does it for the narrower poppr_isolates_filtered.csv — it mixes real country
-#  names with several different Euroblight reference-panel placeholder codes
-#  that all mean the same non-field-collection origin: "ND", "GB", "UK", "ref",
-#  "EN", "xx", "United Kingdom", "United Kingdom(Wales)", "Netherlands" and
-#  "Belgium" are pooled here into a single "EU_controls" category (same label/
+#  Country-label unification: the Country column names the sampling country,
+#  but the Euroblight reference-panel isolates are not a field collection and
+#  carry placeholder codes instead. "ND", "GB", "UK", "ref", "EN", "xx",
+#  "United Kingdom", "United Kingdom(Wales)", "Netherlands" and "Belgium" are
+#  pooled here into a single "EU_controls" category (same label/
 #  color already used everywhere else in this script). "USA" isolates (present
 #  via the US7 lineage) get their own color below, since country_colors didn't
 #  need one before this analysis. This pooling is scoped to a new column

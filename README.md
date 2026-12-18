@@ -41,5 +41,5 @@ manuscript's supplementary material. The effector annotation they summarize is h
 
 ## Isolate table
 
-`SSR_populations/inputs/full_dataset_SSR.csv` holds the 2,187 isolates the manuscript analyses.
+`SSR_populations/inputs/full_dataset_SSR.csv` holds the 2,182 isolates the manuscript analyses.
 It is the table every SSR analysis here reads, and Supplementary Table S1 is a copy of it.
